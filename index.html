@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>钢琴识谱训练器</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 860px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+
+    .header p {
+      font-size: 13px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .toolbar .group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .toolbar label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    select, .btn {
+      padding: 8px 14px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    select:hover { border-color: #999; }
+
+    .btn {
+      background: #4a90d9;
+      color: #fff;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn:hover { background: #3a7bc8; }
+
+    .btn-green { background: #27ae60; }
+    .btn-green:hover { background: #1e9c54; }
+
+    .btn-outline {
+      background: #fff;
+      color: #4a90d9;
+      border: 1px solid #4a90d9;
+    }
+    .btn-outline:hover { background: #f0f7ff; }
+
+    .stats-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      flex: 1;
+      min-width: 96px;
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .stat-card .val {
+      font-size: 22px;
+      font-weight: 700;
+      color: #4a90d9;
+      white-space: nowrap;
+    }
+
+    #vAcc {
+      font-size: 20px;
+    }
+
+    .stat-card .lbl {
+      font-size: 11px;
+      color: #999;
+      margin-top: 2px;
+    }
+
+    .canvas-wrap {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .feedback {
+      text-align: center;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 600;
+      transition: all 0.3s;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      padding: 6px;
+    }
+
+    .feedback.correct { color: #27ae60; background: #eafaf1; }
+    .feedback.wrong { color: #e74c3c; background: #fdf0ef; }
+    .feedback.info { color: #4a90d9; background: #eef5ff; }
+
+    .hint-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #666;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .hint-toggle input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .level-desc {
+      font-size: 12px;
+      color: #999;
+      margin-top: 6px;
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: #e8e8e8;
+      border-radius: 2px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4a90d9, #27ae60);
+      border-radius: 2px;
+      transition: width 0.4s;
+      width: 0%;
+    }
+
+    .shortcut-hint {
+      text-align: center;
+      font-size: 12px;
+      color: #bbb;
+      margin-top: 14px;
+    }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .result-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px 40px;
+      min-width: 320px;
+      text-align: center;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    }
+
+    .result-card h2 {
+      font-size: 22px;
+      margin-bottom: 20px;
+      color: #1a1a2e;
+    }
+
+    .result-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 15px;
+    }
+
+    .result-item .rlabel { color: #888; }
+    .result-item .rvalue { font-weight: 600; color: #1a1a2e; }
+
+    .result-card .btn { margin-top: 22px; width: 100%; }
+
+    .round-note {
+      margin-top: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Piano Sight Reader</h1>
+      <p>快速识谱训练 · 渐进式难度</p>
+    </div>
+
+    <div class="toolbar">
+      <div class="group">
+        <label>模式</label>
+        <select id="selMode">
+          <option value="practice">练习模式</option>
+          <option value="challenge">挑战模式</option>
+        </select>
+      </div>
+      <div class="group">
+        <label>难度</label>
+        <select id="selLevel">
+          <option value="1">Lv.1 高音谱号基础</option>
+          <option value="2">Lv.2 高音谱号加线</option>
+          <option value="3">Lv.3 低音谱号基础</option>
+          <option value="4">Lv.4 双谱号混合</option>
+          <option value="5">Lv.5 音程识别</option>
+          <option value="6">Lv.6 三和弦</option>
+        </select>
+      </div>
+      <div class="group">
+        <label>谱号</label>
+        <select id="selClef">
+          <option value="auto">自动（跟随关卡）</option>
+          <option value="treble">高音谱号</option>
+          <option value="bass">低音谱号</option>
+        </select>
+      </div>
+      <div class="group">
+        <label>&nbsp;</label>
+        <label class="hint-toggle">
+          <input type="checkbox" id="chkHint"> 显示音名提示
+        </label>
+      </div>
+      <div class="group" style="margin-left:auto;">
+        <label>&nbsp;</label>
+        <button class="btn btn-green" id="btnStart">开始练习</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="val" id="vScore">0</div>
+        <div class="lbl">得分</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="vCombo">0</div>
+        <div class="lbl">连击</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="vAcc">--</div>
+        <div class="lbl">最近10题正确率</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="vReact">--</div>
+        <div class="lbl">反应时间</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="vTimer" style="display:none;">60</div>
+        <div class="lbl" id="lTimer" style="display:none;">剩余时间</div>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="staffCvs" width="1600" height="480"></canvas>
+      <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+      <div class="level-desc" id="levelDesc"></div>
+    </div>
+
+    <div class="feedback" id="fb"></div>
+
+    <div class="canvas-wrap">
+      <canvas id="pianoCvs" width="1600" height="320"></canvas>
+    </div>
+
+    <div class="shortcut-hint">
+      快捷键：<b>空格</b> 下一题（练习模式） · <b>点击琴键</b> 作答
+    </div>
+  </div>
+
+  <div class="overlay" id="overlayResult">
+    <div class="result-card">
+      <h2 id="resultTitle">挑战结束</h2>
+      <div class="result-item"><span class="rlabel">最终得分</span><span class="rvalue" id="rScore">0</span></div>
+      <div class="result-item"><span class="rlabel">最近10题正确率</span><span class="rvalue" id="rAcc">--</span></div>
+      <div class="result-item"><span class="rlabel">最高连击</span><span class="rvalue" id="rCombo">0</span></div>
+      <div class="result-item"><span class="rlabel">答题数</span><span class="rvalue" id="rCount">0</span></div>
+      <button class="btn" onclick="closeResult()">继续练习</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlayRound">
+    <div class="result-card">
+      <h2 id="roundTitle">第一轮完成</h2>
+      <div class="result-item"><span class="rlabel">最近10题正确率</span><span class="rvalue" id="roundAcc">--</span></div>
+      <div class="result-item"><span class="rlabel">中位反应时间</span><span class="rvalue" id="roundMedian">--</span></div>
+      <div class="result-item"><span class="rlabel">平均反应时间</span><span class="rvalue" id="roundAvg">--</span></div>
+      <div class="result-item"><span class="rlabel">最快反应</span><span class="rvalue" id="roundFastest">--</span></div>
+      <div class="result-item"><span class="rlabel">综合表现</span><span class="rvalue" id="roundRank">--</span></div>
+      <div class="round-note">排名为基于正确率和反应时间的本地估算，用来给练习节奏做参考。</div>
+      <button class="btn" onclick="closeRoundSummary()">继续练习</button>
+    </div>
+  </div>
+
+<script>
+/* ================================================================
+   PIANO SIGHT READER — MVP
+   ================================================================ */
+
+// ==================== AUDIO ====================
+
+let audioCtx = null;
+let masterGain = null;
+let pianoReverb = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    setupPianoOutput();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function setupPianoOutput() {
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.82;
+
+  const compressor = audioCtx.createDynamicsCompressor();
+  compressor.threshold.value = -18;
+  compressor.knee.value = 24;
+  compressor.ratio.value = 5;
+  compressor.attack.value = 0.004;
+  compressor.release.value = 0.18;
+
+  pianoReverb = audioCtx.createConvolver();
+  pianoReverb.buffer = createImpulseResponse(1.15, 1.9);
+
+  const wet = audioCtx.createGain();
+  wet.gain.value = 0.16;
+  pianoReverb.connect(wet);
+  wet.connect(compressor);
+  masterGain.connect(compressor);
+  compressor.connect(audioCtx.destination);
+}
+
+function createImpulseResponse(seconds, decay) {
+  const rate = audioCtx.sampleRate;
+  const length = Math.floor(rate * seconds);
+  const impulse = audioCtx.createBuffer(2, length, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    for (let i = 0; i < length; i++) {
+      const t = i / length;
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay);
+    }
+  }
+  return impulse;
+}
+
+function playNote(midi, dur = 0.9) {
+  ensureAudio();
+  const freq = 440 * Math.pow(2, (midi - 69) / 12);
+  const now = audioCtx.currentTime;
+  const stopAt = now + Math.max(dur, 0.55) + 0.45;
+  const brightness = Math.max(0.45, Math.min(1.1, 1.08 - (midi - 60) * 0.012));
+  const level = Math.max(0.12, Math.min(0.28, 0.24 - Math.max(0, midi - 72) * 0.006));
+
+  const voice = audioCtx.createGain();
+  voice.gain.setValueAtTime(0.0001, now);
+  voice.gain.exponentialRampToValueAtTime(level, now + 0.006);
+  voice.gain.exponentialRampToValueAtTime(level * 0.42, now + 0.055);
+  voice.gain.exponentialRampToValueAtTime(level * 0.18, now + 0.35);
+  voice.gain.exponentialRampToValueAtTime(0.0001, stopAt);
+
+  const tone = audioCtx.createBiquadFilter();
+  tone.type = 'lowpass';
+  tone.frequency.setValueAtTime(Math.max(1600, Math.min(5200, freq * 7.5)), now);
+  tone.frequency.exponentialRampToValueAtTime(Math.max(900, Math.min(2800, freq * 4.2)), now + 0.22);
+  tone.Q.value = 0.7;
+
+  const body = audioCtx.createBiquadFilter();
+  body.type = 'peaking';
+  body.frequency.value = Math.max(130, Math.min(460, freq * 1.5));
+  body.Q.value = 0.9;
+  body.gain.value = 2.5;
+
+  const harmonics = [
+    { ratio: 1.000, gain: 1.00, detune: 0, type: 'triangle' },
+    { ratio: 1.003, gain: 0.38, detune: 4, type: 'sine' },
+    { ratio: 2.010, gain: 0.34 * brightness, detune: -3, type: 'sine' },
+    { ratio: 3.006, gain: 0.16 * brightness, detune: 2, type: 'sine' },
+    { ratio: 4.004, gain: 0.07 * brightness, detune: -5, type: 'sine' },
+    { ratio: 5.010, gain: 0.035 * brightness, detune: 3, type: 'sine' }
+  ];
+
+  harmonics.forEach(h => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = h.type;
+    osc.frequency.value = freq * h.ratio;
+    osc.detune.value = h.detune;
+    g.gain.value = h.gain;
+    osc.connect(g);
+    g.connect(voice);
+    osc.start(now);
+    osc.stop(stopAt);
+  });
+
+  const hammer = audioCtx.createBufferSource();
+  const noiseDur = 0.028;
+  const buffer = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * noiseDur), audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const t = i / data.length;
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 4);
+  }
+  const hammerFilter = audioCtx.createBiquadFilter();
+  hammerFilter.type = 'bandpass';
+  hammerFilter.frequency.value = Math.max(900, Math.min(2400, freq * 9));
+  hammerFilter.Q.value = 0.8;
+  const hammerGain = audioCtx.createGain();
+  hammerGain.gain.setValueAtTime(level * 0.22, now);
+  hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + noiseDur);
+  hammer.buffer = buffer;
+  hammer.connect(hammerFilter);
+  hammerFilter.connect(hammerGain);
+  hammerGain.connect(tone);
+  hammer.start(now);
+
+  voice.connect(tone);
+  tone.connect(body);
+  body.connect(masterGain);
+  body.connect(pianoReverb);
+}
+
+function sfxCorrect() {
+  playNote(72, 0.2);
+  setTimeout(() => playNote(76, 0.2), 80);
+  setTimeout(() => playNote(79, 0.3), 160);
+}
+
+function sfxWrong() {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.value = 180;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.18, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+  osc.connect(g); g.connect(masterGain || audioCtx.destination);
+  osc.start(now); osc.stop(now + 0.4);
+}
+
+// ==================== NOTE THEORY ====================
+
+const CHROMATIC = [
+  { name:'C', acc:null },  { name:'C', acc:'#' },
+  { name:'D', acc:null },  { name:'D', acc:'#' },
+  { name:'E', acc:null },
+  { name:'F', acc:null },  { name:'F', acc:'#' },
+  { name:'G', acc:null },  { name:'G', acc:'#' },
+  { name:'A', acc:null },  { name:'A', acc:'#' },
+  { name:'B', acc:null }
+];
+
+function midiToInfo(midi) {
+  const pc = ((midi % 12) + 12) % 12;
+  const oct = Math.floor(midi / 12) - 1;
+  return { ...CHROMATIC[pc], oct, midi };
+}
+
+function displayName(info) {
+  return info.name + (info.acc || '') + info.oct;
+}
+
+// ==================== LEVELS ====================
+
+const LEVELS = {
+  1: {
+    name: '高音谱号基础',
+    desc: '五线谱内的自然音，无加线',
+    clef: 'treble', minMidi: 64, maxMidi: 77, multi: false,
+    // E4 (line1) to F5 (line5)
+    pool: [64,65,67,69,71,72,74,76,77]
+  },
+  2: {
+    name: '高音谱号加线',
+    desc: '含上下加线的音符',
+    clef: 'treble', minMidi: 60, maxMidi: 81, multi: false,
+    pool: [60,62,64,65,67,69,71,72,74,76,77,79,81]
+  },
+  3: {
+    name: '低音谱号基础',
+    desc: '低音谱号五线谱内自然音',
+    clef: 'bass', minMidi: 43, maxMidi: 57, multi: false,
+    pool: [43,45,47,48,50,52,53,55,57]
+  },
+  4: {
+    name: '双谱号混合',
+    desc: '随机切换高音/低音谱号',
+    clef: 'random', minMidi: 0, maxMidi: 0, multi: false,
+    // uses L1+L3 pools
+  },
+  5: {
+    name: '音程识别',
+    desc: '同时出现两个音符（音程）',
+    clef: 'treble', minMidi: 60, maxMidi: 79, multi: 2,
+    pool: [60,62,64,65,67,69,71,72,74,76,77,79]
+  },
+  6: {
+    name: '三和弦',
+    desc: '三个音组成的三和弦',
+    clef: 'treble', minMidi: 60, maxMidi: 79, multi: 3,
+    pool: [60,62,64,65,67,69,71,72,74,76,77,79]
+  }
+};
+
+function rng(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function getClefOverride() {
+  const sel = document.getElementById('selClef');
+  return sel ? sel.value : 'auto';
+}
+
+function generateQuestion(level) {
+  const cfg = LEVELS[level];
+  const clefOverride = getClefOverride();
+
+  if (level === 4) {
+    const c = clefOverride === 'auto'
+      ? (Math.random() < 0.5 ? 'treble' : 'bass')
+      : clefOverride;
+    const pool = c === 'treble' ? LEVELS[1].pool : LEVELS[3].pool;
+    return { notes: [pick(pool)], clef: c };
+  }
+
+  if (!cfg.multi) {
+    const c = clefOverride === 'auto' ? cfg.clef : clefOverride;
+    const pool = c === cfg.clef ? cfg.pool : (c === 'treble' ? LEVELS[1].pool : LEVELS[3].pool);
+    return { notes: [pick(pool)], clef: c };
+  }
+
+  const notes = [];
+  const count = cfg.multi;
+
+  if (count === 2) {
+    // Interval: pick two notes with a reasonable gap
+    const intervals = [3, 4, 5, 7, 8, 9, 12]; // m3, M3, P4, P5, m6, M6, P8
+    const base = pick(cfg.pool);
+    const intv = pick(intervals);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    let second = base + intv * dir;
+    // Clamp
+    second = Math.max(cfg.minMidi, Math.min(cfg.maxMidi, second));
+    // Snap to nearest in pool
+    second = cfg.pool.reduce((best, n) =>
+      Math.abs(n - second) < Math.abs(best - second) ? n : best
+    , cfg.pool[0]);
+    if (second === base) second = cfg.pool.find(n => n !== base) || base + 7;
+    notes.push(base, second);
+  } else {
+    // Chord: root + third + fifth
+    const chordTypes = [
+      [0, 4, 7],  // major triad
+      [0, 3, 7],  // minor triad
+    ];
+    const type = pick(chordTypes);
+    const roots = cfg.pool.filter(m => m + 7 <= cfg.maxMidi);
+    const root = pick(roots.length ? roots : [cfg.pool[0]]);
+    for (const offset of type) {
+      let n = root + offset;
+      n = cfg.pool.reduce((best, p) =>
+        Math.abs(p - n) < Math.abs(best - n) ? p : best
+      , cfg.pool[0]);
+      if (!notes.includes(n)) notes.push(n);
+    }
+    // Ensure we have enough notes
+    while (notes.length < count) {
+      const extra = pick(cfg.pool);
+      if (!notes.includes(extra)) notes.push(extra);
+    }
+  }
+
+  notes.sort((a, b) => a - b);
+  return { notes, clef: cfg.clef };
+}
+
+// ==================== STAFF CANVAS ====================
+
+const SC_W = 800, SC_H = 240; // logical coords (canvas is 2x for DPI)
+const DPI = 2;
+const LINE_SP = 12;
+const HALF_SP = LINE_SP / 2; // 6
+const STAFF_H = LINE_SP * 4; // 48
+const NOTE_W = 14, NOTE_H = 10;
+
+let staffCvs, staffCtx;
+let pianoCvs, pianoCtx;
+
+function initCanvases() {
+  staffCvs = document.getElementById('staffCvs');
+  staffCtx = staffCvs.getContext('2d');
+  pianoCvs = document.getElementById('pianoCvs');
+  pianoCtx = pianoCvs.getContext('2d');
+}
+
+// diatonic half-space from middle C
+function hsFromC(midi) {
+  const oct = Math.floor(midi / 12) - 1;
+  const pc = ((midi % 12) + 12) % 12;
+  const DIA = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6];
+  return oct * 7 + DIA[pc];
+}
+
+// half-space relative to staff bottom line
+function noteHS(midi, clef) {
+  if (clef === 'treble') {
+    return hsFromC(midi) - hsFromC(64); // E4 = bottom line = 0
+  } else {
+    return hsFromC(midi) - hsFromC(43); // G2 = bottom line = 0
+  }
+}
+
+function noteY(midi, clef) {
+  const bottomLine = 170;
+  return bottomLine - noteHS(midi, clef) * HALF_SP;
+}
+
+// Blink animation for showing correct position after wrong answer
+let blinkAnimId = null;
+
+function startBlink() {
+  G.blinkPhase = 0;
+  stopBlink();
+  function animate() {
+    G.blinkPhase = (G.blinkPhase + 1) % 60;
+    drawStaffCanvas(G.curClef, G.curNotes, 'wrong-reveal');
+    drawPiano();
+    blinkAnimId = requestAnimationFrame(animate);
+  }
+  blinkAnimId = requestAnimationFrame(animate);
+}
+
+function stopBlink() {
+  if (blinkAnimId) {
+    cancelAnimationFrame(blinkAnimId);
+    blinkAnimId = null;
+  }
+}
+
+function drawStaffCanvas(clef, notes, state) {
+  const ctx = staffCtx;
+  ctx.save();
+  ctx.scale(DPI, DPI);
+  ctx.clearRect(0, 0, SC_W, SC_H);
+
+  // background
+  ctx.fillStyle = '#fefefe';
+  ctx.fillRect(0, 0, SC_W, SC_H);
+
+  const sx = 120; // staff start x
+  const ex = 740; // staff end x
+  const lineYs = [122, 134, 146, 158, 170]; // top to bottom
+
+  // staff lines
+  ctx.strokeStyle = '#555';
+  ctx.lineWidth = 1.2;
+  for (const y of lineYs) {
+    ctx.beginPath();
+    ctx.moveTo(sx, y);
+    ctx.lineTo(ex, y);
+    ctx.stroke();
+  }
+
+  // barline right
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ex, lineYs[0]);
+  ctx.lineTo(ex, lineYs[4]);
+  ctx.stroke();
+
+  // clef
+  drawClef(ctx, clef, sx);
+
+  // notes
+  const noteXBase = 260;
+  const spacing = notes.length > 1 ? Math.min(120, 400 / notes.length) : 0;
+
+  notes.forEach((midi, i) => {
+    const nx = noteXBase + i * spacing;
+    drawSingleNote(ctx, midi, clef, nx, state, i);
+  });
+
+  // hint text
+  if (G.showHint && state === 'idle') {
+    notes.forEach((midi, i) => {
+      const nx = noteXBase + i * spacing;
+      const y = noteY(midi, clef);
+      const info = midiToInfo(midi);
+      ctx.fillStyle = '#4a90d9';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(displayName(info), nx, y - 18);
+    });
+  }
+
+  ctx.restore();
+}
+
+function drawClef(ctx, clef, sx) {
+  ctx.fillStyle = '#333';
+  ctx.textAlign = 'center';
+
+  if (clef === 'treble') {
+    ctx.font = '72px "Noto Music","Segoe UI Symbol","Apple Symbols",serif';
+    ctx.fillText('\u{1D11E}', sx - 20, 162);
+  } else {
+    ctx.font = '56px "Noto Music","Segoe UI Symbol","Apple Symbols",serif';
+    ctx.fillText('\u{1D122}', sx - 20, 155);
+  }
+}
+
+function drawSingleNote(ctx, midi, clef, nx, state, idx) {
+  const y = noteY(midi, clef);
+  const info = midiToInfo(midi);
+
+  // Ledger lines
+  const hs = noteHS(midi, clef);
+  const lineYs = [122, 134, 146, 158, 170];
+  ctx.strokeStyle = '#555';
+  ctx.lineWidth = 1.2;
+
+  if (hs <= -2) {
+    for (let h = -2; h >= hs; h -= 2) {
+      const ly = 170 - h * HALF_SP;
+      if (ly <= 170 + 1) {
+        ctx.beginPath();
+        ctx.moveTo(nx - 16, ly);
+        ctx.lineTo(nx + 16, ly);
+        ctx.stroke();
+      }
+    }
+  }
+  if (hs >= 10) {
+    for (let h = 10; h <= hs; h += 2) {
+      const ly = 170 - h * HALF_SP;
+      if (ly >= 122 - 1) {
+        ctx.beginPath();
+        ctx.moveTo(nx - 16, ly);
+        ctx.lineTo(nx + 16, ly);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Determine note visual state
+  let fill = '#1a1a2e';
+  let stroke = '#1a1a2e';
+  let alpha = 1.0;
+  if (state === 'correct') { fill = '#27ae60'; stroke = '#1e8c4c'; }
+  if (state === 'wrong-reveal' || state === 'wrong') {
+    // Show notes normally on staff, blinking happens on piano keyboard
+    fill = '#1a1a2e'; stroke = '#1a1a2e';
+  }
+
+  // Note head (slightly tilted ellipse)
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(nx, y);
+  ctx.rotate(-0.2);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, NOTE_W / 2, NOTE_H / 2, 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+  ctx.restore();
+
+  // Stem
+  const middleHS = 4; // between line 3 and 4
+  const stemUp = noteHS(midi, clef) <= middleHS;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  if (stemUp) {
+    ctx.moveTo(nx + NOTE_W / 2 - 1, y);
+    ctx.lineTo(nx + NOTE_W / 2 - 1, y - 38);
+  } else {
+    ctx.moveTo(nx - NOTE_W / 2 + 1, y);
+    ctx.lineTo(nx - NOTE_W / 2 + 1, y + 38);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Accidental
+  if (info.acc) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = stroke;
+    ctx.font = 'bold 18px serif';
+    ctx.textAlign = 'right';
+    const sym = info.acc === '#' ? '♯' : '♭';
+    ctx.fillText(sym, nx - NOTE_W / 2 - 4, y + 5);
+    ctx.restore();
+  }
+}
+
+// ==================== PIANO CANVAS ====================
+
+const WHITE_PER_OCT = 7;
+const OCTAVES = 5; // C2-C6
+const START_OCT = 2;
+const TOTAL_WHITE = WHITE_PER_OCT * OCTAVES;
+const WHITE_W = 23;
+const WHITE_H = 140;
+const BLACK_W = 14;
+const BLACK_H = 88;
+const BLACK_OFFSETS = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6]; // semitone per white key index in octave
+const PC_WHITE = [0, 2, 4, 5, 7, 9, 11]; // pitch class for C D E F G A B
+
+function whiteMidi(idx) {
+  const octIdx = Math.floor(idx / 7);
+  const noteIdx = idx % 7;
+  return (octIdx + START_OCT + 1) * 12 + PC_WHITE[noteIdx];
+}
+
+function drawPiano() {
+  const ctx = pianoCtx;
+  ctx.save();
+  ctx.scale(DPI, DPI);
+  const totalW = TOTAL_WHITE * WHITE_W;
+  const ox = (800 - totalW) / 2;
+  const oy = 10;
+
+  ctx.clearRect(0, 0, 800, 160);
+
+  // Calculate blink alpha for correct key highlighting
+  const blinkAlpha = G.awaitingRetry
+    ? 0.3 + 0.7 * Math.abs(Math.sin(G.blinkPhase * Math.PI / 30))
+    : 1.0;
+
+  // White keys
+  for (let i = 0; i < TOTAL_WHITE; i++) {
+    const x = ox + i * WHITE_W;
+    const midi = whiteMidi(i);
+
+    let fill = '#fff';
+    let border = '#bbb';
+
+    if (midi === 60) { fill = '#fffbe6'; border = '#e6c84a'; } // highlight middle C
+
+    // Correct key blinking when awaiting retry
+    if (G.awaitingRetry && G.curNotes.includes(midi)) {
+      const g = Math.round(174 * blinkAlpha);
+      fill = `rgb(${Math.round(39 * blinkAlpha)}, ${g}, ${Math.round(96 * blinkAlpha)})`;
+      border = '#1e8c4c';
+    }
+
+    if (G.pressedMidi === midi && !G.awaitingRetry) {
+      fill = G.inputCorrect ? '#d4edda' : '#f8d7da';
+      border = G.inputCorrect ? '#28a745' : '#dc3545';
+    }
+
+    // Selected notes in multi-note mode
+    if (G.inputNotes.includes(midi) && !G.awaitingRetry) {
+      fill = '#cce5ff'; border = '#4a90d9';
+    }
+
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, oy, WHITE_W - 1, WHITE_H);
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, oy, WHITE_W - 1, WHITE_H);
+
+    // Note name at bottom of white keys
+    if (i % 7 === 0) {
+      ctx.fillStyle = '#999';
+      ctx.font = '9px sans-serif';
+      ctx.textAlign = 'center';
+      const oct = Math.floor(i / 7) + START_OCT;
+      ctx.fillText('C' + oct, x + WHITE_W / 2, oy + WHITE_H - 4);
+    }
+  }
+
+  // Black keys
+  for (let oct = 0; oct < OCTAVES; oct++) {
+    const blackPC = [1, 3, 6, 8, 10];
+    const whiteIdxForBlack = [0, 1, 3, 4, 5]; // which white key is to the left
+
+    for (let b = 0; b < 5; b++) {
+      const wIdx = oct * 7 + whiteIdxForBlack[b];
+      const x = ox + (wIdx + 1) * WHITE_W - BLACK_W / 2;
+      const midi = (oct + START_OCT + 1) * 12 + blackPC[b];
+
+      let fill = '#222';
+
+      // Correct key blinking for black keys when awaiting retry
+      if (G.awaitingRetry && G.curNotes.includes(midi)) {
+        const g = Math.round(174 * blinkAlpha);
+        fill = `rgb(${Math.round(39 * blinkAlpha)}, ${g}, ${Math.round(96 * blinkAlpha)})`;
+      } else if (G.pressedMidi === midi && !G.awaitingRetry) {
+        fill = G.inputCorrect ? '#28a745' : '#dc3545';
+      }
+
+      if (G.inputNotes.includes(midi) && !G.awaitingRetry) {
+        fill = '#4a90d9';
+      }
+
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.roundRect(x, oy, BLACK_W, BLACK_H, [0, 0, 3, 3]);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+}
+
+function pianoHitTest(mx, my) {
+  const totalW = TOTAL_WHITE * WHITE_W;
+  const ox = (800 - totalW) / 2;
+  const oy = 10;
+  const lx = mx - ox;
+  const ly = my - oy;
+
+  if (lx < 0 || lx >= totalW || ly < 0 || ly >= WHITE_H) return null;
+
+  // Black keys first
+  if (ly < BLACK_H) {
+    for (let oct = 0; oct < OCTAVES; oct++) {
+      const whiteIdxForBlack = [0, 1, 3, 4, 5];
+      const blackPC = [1, 3, 6, 8, 10];
+      for (let b = 0; b < 5; b++) {
+        const wIdx = oct * 7 + whiteIdxForBlack[b];
+        const bx = (wIdx + 1) * WHITE_W - BLACK_W / 2;
+        if (lx >= bx && lx < bx + BLACK_W) {
+          return (oct + START_OCT + 1) * 12 + blackPC[b];
+        }
+      }
+    }
+  }
+
+  // White keys
+  const wIdx = Math.floor(lx / WHITE_W);
+  if (wIdx >= 0 && wIdx < TOTAL_WHITE) {
+    return whiteMidi(wIdx);
+  }
+  return null;
+}
+
+// ==================== GAME STATE ====================
+
+const G = {
+  mode: 'practice',
+  level: 1,
+  curClef: 'treble',
+  curNotes: [],
+  inputNotes: [],
+  pressedMidi: null,
+  inputCorrect: false,
+  showHint: false,
+  wrongIndices: [],
+  retryNotes: [],
+  roundSummaryShown: false,
+
+  score: 0,
+  combo: 0,
+  maxCombo: 0,
+  total: 0,
+  correct: 0,
+  levelTotal: 0,
+  levelCorrect: 0,
+
+  // Rolling window of last 10 results
+  recentResults: [], // true/false for each of last 10
+  recentTimes: [],   // reaction time in ms for each of last 10
+  questionStartTime: 0,
+
+  active: false,
+  locked: false,
+  awaitingRetry: false,
+  blinkPhase: 0,
+
+  // challenge
+  timer: null,
+  timeLeft: 0,
+};
+
+function startGame() {
+  ensureAudio();
+
+  G.mode = document.getElementById('selMode').value;
+  G.level = parseInt(document.getElementById('selLevel').value);
+  G.showHint = document.getElementById('chkHint').checked;
+
+  G.score = 0; G.combo = 0; G.maxCombo = 0;
+  G.total = 0; G.correct = 0;
+  G.levelTotal = 0; G.levelCorrect = 0;
+  G.recentResults = []; G.recentTimes = [];
+  G.roundSummaryShown = false;
+
+  clearInterval(G.timer);
+  G.timer = null;
+
+  if (G.mode === 'challenge') {
+    G.timeLeft = 60;
+    document.getElementById('vTimer').textContent = G.timeLeft;
+    document.getElementById('vTimer').style.display = '';
+    document.getElementById('lTimer').style.display = '';
+    document.getElementById('btnStart').textContent = '重新开始';
+    startTimer();
+  } else {
+    G.timeLeft = 0;
+    document.getElementById('vTimer').style.display = 'none';
+    document.getElementById('lTimer').style.display = 'none';
+    document.getElementById('btnStart').textContent = '重新开始';
+  }
+
+  G.active = true;
+  nextQuestion();
+  updateLevelDesc();
+  updateStats();
+}
+
+function startTimer() {
+  clearInterval(G.timer);
+  G.timer = setInterval(() => {
+    G.timeLeft--;
+    document.getElementById('vTimer').textContent = G.timeLeft;
+    if (G.timeLeft <= 0) {
+      clearInterval(G.timer);
+      endChallenge();
+    }
+  }, 1000);
+}
+
+function endChallenge() {
+  G.active = false;
+  G.locked = true;
+  stopBlink();
+
+  const acc = getRecentAccuracy();
+  const accPercent = acc ? acc.percent : 0;
+  document.getElementById('rScore').textContent = G.score;
+  document.getElementById('rAcc').textContent = acc ? formatRecentAccuracy(acc) : '--';
+  document.getElementById('rCombo').textContent = G.maxCombo;
+  document.getElementById('rCount').textContent = G.total;
+
+  if (accPercent >= 80) {
+    document.getElementById('resultTitle').textContent = '表现优秀！';
+  } else if (accPercent >= 50) {
+    document.getElementById('resultTitle').textContent = '挑战结束';
+  } else {
+    document.getElementById('resultTitle').textContent = '继续加油！';
+  }
+
+  document.getElementById('overlayResult').classList.add('show');
+}
+
+function closeResult() {
+  document.getElementById('overlayResult').classList.remove('show');
+}
+
+function closeRoundSummary() {
+  document.getElementById('overlayRound').classList.remove('show');
+}
+
+function nextQuestion() {
+  stopBlink();
+  G.awaitingRetry = false;
+  G.retryNotes = [];
+  const q = generateQuestion(G.level);
+  G.curNotes = q.notes;
+  G.curClef = q.clef;
+  G.inputNotes = [];
+  G.wrongIndices = [];
+  G.locked = false;
+  G.pressedMidi = null;
+  G.questionStartTime = Date.now();
+
+  setFeedback('');
+  drawStaffCanvas(G.curClef, G.curNotes, 'idle');
+  drawPiano();
+}
+
+function handleNoteInput(midi) {
+  if (!G.active) return;
+
+  // If awaiting retry after wrong answer
+  if (G.awaitingRetry) {
+    // Retry is teaching feedback only; the original answer remains wrong.
+    if (G.curNotes.includes(midi)) {
+      if (!G.retryNotes.includes(midi)) G.retryNotes.push(midi);
+      playNote(midi, 0.4);
+      G.inputNotes = [...G.retryNotes];
+      G.pressedMidi = midi;
+      drawPiano();
+
+      if (G.retryNotes.length === G.curNotes.length) {
+        G.awaitingRetry = false;
+        stopBlink();
+        setFeedback('已找到正确音，进入下一题…', 'correct');
+        drawStaffCanvas(G.curClef, G.curNotes, 'correct');
+        setTimeout(() => nextQuestion(), 800);
+      } else {
+        setFeedback(`已找到 ${G.retryNotes.length}/${G.curNotes.length} 个正确音`, 'info');
+      }
+    } else {
+      // Still wrong, play error sound and stay in retry mode
+      sfxWrong();
+      playNote(midi, 0.3);
+      setFeedback('✗ 再试一次，请点击正确的音', 'wrong');
+    }
+    return;
+  }
+
+  if (G.locked) return;
+  if (G.inputNotes.includes(midi)) return;
+
+  G.inputNotes.push(midi);
+  G.pressedMidi = midi;
+  playNote(midi, 0.4);
+
+  const needed = G.curNotes.length;
+  const has = G.inputNotes.length;
+
+  if (has < needed) {
+    setFeedback(`已选择 ${has}/${needed} 个音符…`, 'info');
+    drawPiano();
+    drawStaffCanvas(G.curClef, G.curNotes, 'inputting');
+    return;
+  }
+
+  // Check answer
+  G.locked = true;
+  G.total++;
+  G.levelTotal++;
+
+  const sorted = [...G.inputNotes].sort((a, b) => a - b);
+  const isCorrect = sorted.length === G.curNotes.length &&
+    sorted.every((v, i) => v === G.curNotes[i]);
+
+  if (isCorrect) {
+    G.correct++;
+    G.levelCorrect++;
+    G.combo++;
+    if (G.combo > G.maxCombo) G.maxCombo = G.combo;
+
+    const bonus = G.combo >= 5 ? 3 : G.combo >= 3 ? 2 : 1;
+    G.score += 10 * bonus;
+
+    // Record result and reaction time for rolling window
+    recordResult(true, Date.now() - G.questionStartTime);
+
+    const answerNames = G.curNotes.map(m => displayName(midiToInfo(m))).join(', ');
+    setFeedback(`✓ 正确！${answerNames}${G.combo >= 3 ? '  连击×' + G.combo : ''}`, 'correct');
+    drawStaffCanvas(G.curClef, G.curNotes, 'correct');
+    drawPiano();
+    updateStats();
+    updateLevelDesc();
+    maybeShowFirstRoundSummary();
+    checkLevelUp();
+
+    setTimeout(() => nextQuestion(), G.mode === 'challenge' ? 500 : 900);
+  } else {
+    G.combo = 0;
+    if (G.mode === 'challenge') G.score = Math.max(0, G.score - 5);
+
+    sfxWrong();
+
+    // Record result and reaction time for rolling window (wrong answer)
+    recordResult(false, Date.now() - G.questionStartTime);
+
+    // Find which notes are wrong
+    G.wrongIndices = [];
+    const target = [...G.curNotes];
+    const matched = new Set();
+    for (let i = 0; i < sorted.length; i++) {
+      const tIdx = target.indexOf(sorted[i]);
+      if (tIdx !== -1 && !matched.has(tIdx)) {
+        matched.add(tIdx);
+      } else {
+        G.wrongIndices.push(i);
+      }
+    }
+    // If all input notes matched but there's still a problem, mark all wrong
+    if (G.wrongIndices.length === 0 && !isCorrect) {
+      G.wrongIndices = sorted.map((_, i) => i);
+    }
+
+    const correctNames = G.curNotes.map(m => displayName(midiToInfo(m))).join(', ');
+    setFeedback(`✗ 请点击正确的音：${correctNames}`, 'wrong');
+
+    // Enter retry mode: show correct position blinking, wait for user to click correctly
+    G.awaitingRetry = true;
+    G.retryNotes = [];
+    startBlink();
+    drawStaffCanvas(G.curClef, G.curNotes, 'wrong-reveal');
+    drawPiano();
+    updateStats();
+    updateLevelDesc();
+    maybeShowFirstRoundSummary();
+  }
+}
+
+function checkLevelUp() {
+  if (G.level >= 6) return;
+  const acc = getRecentAccuracy();
+  if (!acc || acc.count < 10 || acc.percent < 80) return;
+
+  G.level++;
+  G.levelTotal = 0;
+  G.levelCorrect = 0;
+  G.recentResults = [];
+  G.recentTimes = [];
+  document.getElementById('selLevel').value = G.level;
+  setFeedback(`🎉 最近10题正确率达标，升级到 Lv.${G.level}：${LEVELS[G.level].name}！`, 'correct');
+  updateLevelDesc();
+  updateStats();
+}
+
+// ==================== UI ====================
+
+function setFeedback(text, type) {
+  const el = document.getElementById('fb');
+  el.textContent = text;
+  el.className = 'feedback' + (type ? ' ' + type : '');
+}
+
+function getRecentAccuracy(results = G.recentResults) {
+  const recent = results;
+  if (recent.length === 0) return null;
+  const correctCount = recent.filter(Boolean).length;
+  return {
+    correct: correctCount,
+    count: recent.length,
+    percent: Math.round(correctCount / recent.length * 100)
+  };
+}
+
+function formatRecentAccuracy(acc) {
+  return `${acc.percent}% (${acc.correct}/${acc.count})`;
+}
+
+function getTimeSummary(times = G.recentTimes) {
+  if (times.length === 0) return null;
+  const sorted = [...times].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 === 0
+    ? (sorted[mid - 1] + sorted[mid]) / 2
+    : sorted[mid];
+  const avg = sorted.reduce((sum, t) => sum + t, 0) / sorted.length;
+  return {
+    median: Math.round(median),
+    avg: Math.round(avg),
+    fastest: Math.min(...sorted)
+  };
+}
+
+function formatMs(ms) {
+  return Math.round(ms) + 'ms';
+}
+
+function estimatePercentile(accPercent, medianMs) {
+  const speedScore = Math.max(10, Math.min(100, 115 - medianMs / 35));
+  const raw = accPercent * 0.72 + speedScore * 0.28;
+  return Math.max(5, Math.min(99, Math.round(raw)));
+}
+
+function maybeShowFirstRoundSummary() {
+  if (G.mode === 'challenge' || G.roundSummaryShown || G.recentResults.length < 10) return;
+  G.roundSummaryShown = true;
+
+  const results = [...G.recentResults];
+  const times = [...G.recentTimes];
+  const acc = getRecentAccuracy(results);
+  const time = getTimeSummary(times);
+  if (!acc || !time) return;
+
+  const percentile = estimatePercentile(acc.percent, time.median);
+  document.getElementById('roundAcc').textContent = formatRecentAccuracy(acc);
+  document.getElementById('roundMedian').textContent = formatMs(time.median);
+  document.getElementById('roundAvg').textContent = formatMs(time.avg);
+  document.getElementById('roundFastest').textContent = formatMs(time.fastest);
+  document.getElementById('roundRank').textContent = `超过了 ${percentile}% 的练习者`;
+  document.getElementById('overlayRound').classList.add('show');
+}
+
+function recordResult(isCorrect, reactTime) {
+  G.recentResults.push(isCorrect);
+  G.recentTimes.push(reactTime);
+  if (G.recentResults.length > 10) {
+    G.recentResults.shift();
+    G.recentTimes.shift();
+  }
+}
+
+function updateStats() {
+  document.getElementById('vScore').textContent = G.score;
+  document.getElementById('vCombo').textContent = G.combo;
+  document.getElementById('vCombo').style.color = G.combo >= 5 ? '#e67e22' : G.combo >= 3 ? '#f39c12' : '#4a90d9';
+
+  // Single accuracy definition: the rolling last 10 answered questions.
+  const acc = getRecentAccuracy();
+  document.getElementById('vAcc').textContent = acc ? formatRecentAccuracy(acc) : '--';
+
+  // Median reaction time from last 10
+  const time = getTimeSummary();
+  document.getElementById('vReact').textContent = time ? formatMs(time.median) : '--';
+
+  // Progress bar also follows the same recent-10 accuracy definition.
+  const prog = acc ? acc.percent : 0;
+  document.getElementById('progFill').style.width = Math.min(100, prog) + '%';
+}
+
+function updateLevelDesc() {
+  const cfg = LEVELS[G.level];
+  const acc = getRecentAccuracy();
+  const accText = acc ? formatRecentAccuracy(acc) : '--';
+  document.getElementById('levelDesc').textContent =
+    `Lv.${G.level} ${cfg.name} — ${cfg.desc}` +
+    (G.level < 6 ? ` （最近10题正确率 ≥80% 解锁下一级，当前 ${accText}）` : ` （最高级，当前 ${accText}）`);
+}
+
+// ==================== EVENTS ====================
+
+function setupEvents() {
+  // Piano click
+  pianoCvs.addEventListener('click', (e) => {
+    const rect = pianoCvs.getBoundingClientRect();
+    const scaleX = 800 / rect.width;
+    const scaleY = 160 / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+    const midi = pianoHitTest(mx, my);
+    if (midi !== null) handleNoteInput(midi);
+  });
+
+  // Piano touch
+  pianoCvs.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    const rect = pianoCvs.getBoundingClientRect();
+    const touch = e.touches[0];
+    const scaleX = 800 / rect.width;
+    const scaleY = 160 / rect.height;
+    const mx = (touch.clientX - rect.left) * scaleX;
+    const my = (touch.clientY - rect.top) * scaleY;
+    const midi = pianoHitTest(mx, my);
+    if (midi !== null) handleNoteInput(midi);
+  }, { passive: false });
+
+  // Start button
+  document.getElementById('btnStart').addEventListener('click', startGame);
+
+  // Spacebar
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && G.active && G.mode === 'practice' && !G.locked) {
+      e.preventDefault();
+      nextQuestion();
+    }
+  });
+
+  // Update level desc on level change
+  document.getElementById('selLevel').addEventListener('change', () => {
+    G.level = parseInt(document.getElementById('selLevel').value);
+    G.levelTotal = 0;
+    G.levelCorrect = 0;
+    G.recentResults = [];
+    G.recentTimes = [];
+    G.roundSummaryShown = false;
+    updateLevelDesc();
+    updateStats();
+    if (G.active) nextQuestion();
+  });
+
+  // Update clef override
+  document.getElementById('selClef').addEventListener('change', () => {
+    if (G.active) nextQuestion();
+  });
+
+  // Hint toggle
+  document.getElementById('chkHint').addEventListener('change', (e) => {
+    G.showHint = e.target.checked;
+    if (G.active && !G.locked) {
+      drawStaffCanvas(G.curClef, G.curNotes, 'idle');
+    }
+  });
+}
+
+// ==================== INIT ====================
+
+function init() {
+  initCanvases();
+  setupEvents();
+
+  // Initial staff: show treble clef with no notes
+  drawStaffCanvas('treble', [], 'idle');
+  drawPiano();
+  updateLevelDesc();
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
